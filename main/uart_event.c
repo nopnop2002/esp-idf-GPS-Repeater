@@ -31,9 +31,7 @@ extern QueueHandle_t xQueueCmd;
 void uart_event_task(void *pvParameters)
 {
 	ESP_LOGI(pcTaskGetName(NULL), "Start");
-	esp_log_level_set(pcTaskGetName(NULL), ESP_LOG_WARN);
 
-	ESP_LOGI(pcTaskGetName(NULL), "Initializing UART");
 	/* Configure parameters of an UART driver,
 	 * communication pins and install the driver */
 	uart_config_t uart_config = {
@@ -48,15 +46,14 @@ void uart_event_task(void *pvParameters)
 		.source_clk = UART_SCLK_APB,
 #endif
 	};
+	//Install UART driver, and get the queue handle.
+	QueueHandle_t uart0_queue;
+	uart_driver_install(UART_NUM_1, RX_BUF_SIZE * 2, 0, 20, &uart0_queue, 0);
 	uart_param_config(UART_NUM_1, &uart_config);
 
 	//Set UART pins (using UART0 default pins ie no changes.)
 	ESP_LOGI(pcTaskGetName(NULL), "CONFIG_UART_RXD_GPIO=%d", CONFIG_UART_RXD_GPIO);
 	uart_set_pin(UART_NUM_1, TXD_GPIO, CONFIG_UART_RXD_GPIO, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-
-	//Install UART driver, and get the queue handle.
-	QueueHandle_t uart0_queue;
-	uart_driver_install(UART_NUM_1, RX_BUF_SIZE * 2, 0, 20, &uart0_queue, 0);
 
 	//Set uart pattern detect function.
 	//uart_enable_pattern_det_intr(UART_NUM_1, 0x0a, 1, 10000, 10, 10); // pattern is LF
@@ -64,6 +61,9 @@ void uart_event_task(void *pvParameters)
 	//Reset the pattern queue length to record at most 20 pattern positions.
 	uart_pattern_queue_reset(UART_NUM_1, 20);
 	ESP_LOGI(pcTaskGetName(NULL), "Initializing UART done");
+
+	//Set UART log level
+	esp_log_level_set(pcTaskGetName(NULL), ESP_LOG_WARN);
 
 	uart_event_t event;
 	size_t buffered_size;
